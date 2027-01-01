@@ -31,6 +31,18 @@
 
 已登记的文件类型还有 `.mdown`、`.mkd`、`.mkdn`、`.mdwn`（只在“打开方式”里，不抢占它们的默认值）。
 
+## 开机自动启动
+
+悬浮球或托盘右键菜单中的“开机自动启动”：
+
+- 开启时写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Qingdu` 值，内容是带引号的当前 exe 路径；不需要管理员权限。
+- 写入后会立即读回校验，并在托盘中提示“已开启开机自动启动”；菜单勾选状态同步更新。再点一次会删除该值并提示已关闭。
+- 如果 exe 被移动到另一个文件夹，只要启动项仍指向它，清读下一次启动会自动把 `Qingdu` 值更新到新路径。
+- 写入失败时会给出原因。最常见的原因是程序被以低完整性（受限目录）直接运行：Windows 会拒绝写启动项，也会限制资源管理器焦点读取。此时窗口会提示“运行位置受限”，请把 exe 移到普通本地文件夹后再运行，或直接双击 `.md` 用已安装的版本打开。
+- 也支持把快捷方式放入 `shell:startup`（启动文件夹）作为手动替代方案。启动项可在任务管理器的“启动”页确认或禁用。
+
+版本 1.1.1 起，开机自启写入会做读回校验、结果提示和低完整性专项错误说明；网页版不受影响。
+
 ## 运行环境
 
 - Windows 10 / 11 x64（已在 Windows 10 22H2 x64 上测试；Windows 11 未实机验证）。
@@ -94,7 +106,7 @@ dotnet build Qingdu.Desktop.csproj -c Release
 - 主题偏好：WebView2 用户数据目录 `%LOCALAPPDATA%\Qingdu\WebView2` 内的页面 `localStorage`
 - 调试日志：仅在带 `--debug-log` 启动时写入 `%LOCALAPPDATA%\Qingdu\debug.log`
 - 文档正文与路径不会被本程序保存；预览 / 主窗口读取的文件不落盘到应用数据目录
-- 开机启动：默认关闭。在悬浮球或托盘菜单里勾选后写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Qingdu` 值
+- 开机启动：默认关闭。在悬浮球或托盘菜单里勾选后写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Qingdu` 值（详见上面的“开机自动启动”一节）
 - 退出：悬浮球 / 托盘右键菜单“退出清读”，或执行 `Qingdu.exe --exit` 通知正在运行的实例退出
 
 ## 已验证的桌面行为
@@ -102,6 +114,7 @@ dotnet build Qingdu.Desktop.csproj -c Release
 在 Windows 10 22H2 x64 的真实桌面会话中验证了：
 
 - 启动后只出现悬浮球；使用 `WS_EX_NOACTIVATE` 后前台焦点没有被悬浮球抢走。
+- 通过真实的悬浮球右键菜单验证“开机自动启动”的开启 → 关闭 → 再次开启：`HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Qingdu` 随勾选状态写入、删除并恢复，值为带引号的已安装 exe 路径；读取保存在 Run 里的命令可以正常启动静默悬浮球。菜单勾选状态见 `preview/autostart-menu.png`。
 - 在资源管理器中把键盘焦点设到 `README.md`：悬浮球滑向文件（约 190 ms 动画），随后在文件项旁打开 400 × 360 的预览窗。
 - 向预览窗发送 `WM_MOUSEWHEEL` 滚轮消息后，页面 `scrollY` 从 0 增加到 417；随后在同一窗口继续发送滚轮消息，滚动位置继续增长。
 - 将鼠标移入再移出预览窗，约 0.3 秒后收起，悬浮球回到保存的位置；同一文件保持焦点时没有立刻反复弹出。
@@ -111,6 +124,7 @@ dotnet build Qingdu.Desktop.csproj -c Release
 - 向主窗口发送关闭命令（等价于点右上角 X）：主窗口隐藏，进程仍存活，悬浮球重新出现；点击悬浮球可重新打开已有的主窗口。
 - 退出后再次通过 `.md` 关联冷启动：完整窗口直接出现，不需要先有悬浮球。
 - 将 `Qingdu.exe` 单独复制到一个新目录（不带配置文件和 DLL）后，预览窗仍能初始化，确认单文件是自包含的。
+- 从一个带低完整性标签的副本启动时，会提示“运行位置受限”；点击“开机自动启动”时显示针对性的原因说明，且不会覆盖已有的（指向正常安装版的）启动项。
 
 验证截图与断言清单在 `desktop/preview/`。打开一个包含 Markdown 文件的资源管理器窗口后，可在 Windows PowerShell 中运行 `desktop\tests\desktop-smoke.ps1` 重新执行这组 17 项断言。
 

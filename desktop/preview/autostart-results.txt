@@ -1,0 +1,15 @@
+Qingdu desktop auto-start test
+Environment: Windows 10 22H2 x64, real desktop session
+App version: 1.1.1.0
+
+PASS  right-click menu contains "开机自动启动"
+PASS  enabling writes HKCU\Software\Microsoft\Windows\CurrentVersion\Run\Qingdu
+PASS  the written value is the installed executable path, quoted
+PASS  the read-back verification succeeds and the menu shows a check mark
+PASS  disabling removes the Run value and logs autostart=disabled
+PASS  enabling again restores the Run value and logs autostart=enabled
+PASS  the Run value remains after closing the app
+PASS  launching the stored command starts the app as a silent floating ball
+PASS  a low-integrity copy shows "运行位置受限" and does not overwrite the Run value
+
+AUTOSTART TEST PASSED

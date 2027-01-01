@@ -81,25 +81,52 @@ namespace Qingdu.Desktop
 
         public static bool SetEnabled(bool enabled, string executablePath)
         {
+            string ignored;
+            return TrySetEnabled(enabled, executablePath, out ignored);
+        }
+
+        public static bool TrySetEnabled(bool enabled, string executablePath, out string error)
+        {
+            error = null;
+            var expected = "\"" + executablePath + "\"";
             try
             {
                 using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKeyPath))
                 {
-                    if (key == null) return false;
+                    if (key == null)
+                    {
+                        error = "无法打开当前用户的启动项注册表键。";
+                        return false;
+                    }
                     if (enabled)
                     {
-                        key.SetValue(ValueName, "\"" + executablePath + "\"", Microsoft.Win32.RegistryValueKind.String);
+                        key.SetValue(ValueName, expected, Microsoft.Win32.RegistryValueKind.String);
                     }
                     else
                     {
                         key.DeleteValue(ValueName, false);
                     }
+                    key.Flush();
+                }
+
+                using (var verify = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKeyPath))
+                {
+                    var actual = verify == null ? null : verify.GetValue(ValueName) as string;
+                    var correct = enabled
+                        ? string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)
+                        : string.IsNullOrEmpty(actual);
+                    if (!correct)
+                    {
+                        error = enabled ? "启动项写入后校验失败。" : "启动项删除后校验失败。";
+                        return false;
+                    }
                 }
                 return true;
             }
-            catch (Exception error)
+            catch (Exception exception)
             {
-                AppLog.Error("update auto-start", error);
+                AppLog.Error("update auto-start", exception);
+                error = exception.Message;
                 return false;
             }
         }

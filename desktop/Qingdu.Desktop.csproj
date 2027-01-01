@@ -17,9 +17,9 @@
     <AssemblyTitle>清读 Markdown 阅读器</AssemblyTitle>
     <Description>轻巧的 Markdown 桌面阅读器</Description>
     <Company>Qingdu</Company>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <Version>1.1.1</Version>
+    <FileVersion>1.1.1.0</FileVersion>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
     <Deterministic>true</Deterministic>
     <DebugType>embedded</DebugType>
   </PropertyGroup>

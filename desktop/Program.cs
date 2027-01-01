@@ -51,6 +51,15 @@ namespace Qingdu.Desktop
                 try
                 {
                     AppPaths.Ensure();
+                    if (NativeMethods.IsCurrentProcessLowIntegrity())
+                    {
+                        MessageBox.Show(
+                            "当前「清读」是从带有限制的文件夹直接运行的，Windows 会限制它的部分功能（例如开机自动启动和资源管理器预览）。\r\n\r\n" +
+                            "请把 清读.exe 复制到一个普通的本地文件夹后再运行；或直接双击任意 .md 文件，用已安装的清读打开。",
+                            "清读 · 运行位置受限",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                     using (var controller = new AppController(options))
                     {
                         controller.Start();

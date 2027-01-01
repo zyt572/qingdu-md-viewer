@@ -205,12 +205,47 @@ namespace Qingdu.Desktop
 
         private void ToggleAutoStart()
         {
-            var enabled = !AutoStartService.IsEnabled();
-            if (!AutoStartService.SetEnabled(enabled, _executablePath))
+            if (NativeMethods.IsCurrentProcessLowIntegrity())
             {
-                MessageBox.Show("无法更新开机启动设置。", "清读", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "当前「清读」是从受限制的文件夹直接运行的，Windows 不允许它写入开机启动项。\r\n\r\n" +
+                    "请把 清读.exe 放到普通的本地文件夹后再运行；或直接双击 .md 文件，用已安装的清读打开，然后在悬浮球菜单里设置。",
+                    "清读 · 开机自启动",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                _autoStartItem.Checked = AutoStartService.IsEnabled();
+                return;
             }
+
+            var enabled = !AutoStartService.IsEnabled();
+            string error;
+            if (!AutoStartService.TrySetEnabled(enabled, _executablePath, out error))
+            {
+                var detail = string.IsNullOrWhiteSpace(error) ? "Windows 拒绝了这次修改。" : error;
+                MessageBox.Show(
+                    "无法更新开机启动设置。\r\n\r\n" + detail +
+                    "\r\n\r\n可以先关闭安全软件拦截，或在资源管理器地址栏输入 shell:startup，把清读的快捷方式放进启动文件夹。",
+                    "清读 · 开机自启动",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                _autoStartItem.Checked = AutoStartService.IsEnabled();
+                return;
+            }
+
             _autoStartItem.Checked = AutoStartService.IsEnabled();
+            AppLog.Write("autostart=" + (enabled ? "enabled" : "disabled") + " path=" + _executablePath);
+            try
+            {
+                _trayIcon.ShowBalloonTip(
+                    3200,
+                    "清读",
+                    enabled ? "已开启开机自动启动，下次登录 Windows 后会在托盘静默运行。" : "已关闭开机自动启动。",
+                    ToolTipIcon.Info);
+            }
+            catch
+            {
+                // Some shells disable balloon notifications; the registry state is already saved.
+            }
         }
 
         private FloatingBallForm EnsureBall()

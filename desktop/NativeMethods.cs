@@ -43,6 +43,19 @@ namespace Qingdu.Desktop
             public RECT rcCaret;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SID_AND_ATTRIBUTES
+        {
+            public IntPtr Sid;
+            public uint Attributes;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TOKEN_MANDATORY_LABEL
+        {
+            public SID_AND_ATTRIBUTES Label;
+        }
+
         [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
 
@@ -64,6 +77,29 @@ namespace Qingdu.Desktop
 
         [DllImport("kernel32.dll")]
         private static extern uint GetCurrentThreadId();
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out IntPtr tokenHandle);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetTokenInformation(
+            IntPtr tokenHandle,
+            int tokenInformationClass,
+            IntPtr tokenInformation,
+            int tokenInformationLength,
+            out int returnLength);
+
+        [DllImport("advapi32.dll")]
+        private static extern IntPtr GetSidSubAuthority(IntPtr sid, uint subAuthorityIndex);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr handle);
 
         [DllImport("user32.dll")]
         public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
@@ -150,6 +186,49 @@ namespace Qingdu.Desktop
             {
                 return 96;
             }
+        }
+
+        /// <summary>Returns the integrity RID of the current process (0x1000 = Low).</summary>
+        public static int GetCurrentProcessIntegrityRid()
+        {
+            IntPtr token = IntPtr.Zero;
+            try
+            {
+                const uint tokenQuery = 0x0008;
+                const int tokenIntegrityLevel = 25;
+                if (!OpenProcessToken(GetCurrentProcess(), tokenQuery, out token)) return int.MaxValue;
+                int required;
+                GetTokenInformation(token, tokenIntegrityLevel, IntPtr.Zero, 0, out required);
+                if (required <= 0) return int.MaxValue;
+                var buffer = Marshal.AllocHGlobal(required);
+                try
+                {
+                    if (!GetTokenInformation(token, tokenIntegrityLevel, buffer, required, out required))
+                    {
+                        return int.MaxValue;
+                    }
+                    var label = (TOKEN_MANDATORY_LABEL)Marshal.PtrToStructure(buffer, typeof(TOKEN_MANDATORY_LABEL));
+                    if (label.Label.Sid == IntPtr.Zero) return int.MaxValue;
+                    return Marshal.ReadInt32(GetSidSubAuthority(label.Label.Sid, 0));
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(buffer);
+                }
+            }
+            catch
+            {
+                return int.MaxValue;
+            }
+            finally
+            {
+                if (token != IntPtr.Zero) CloseHandle(token);
+            }
+        }
+
+        public static bool IsCurrentProcessLowIntegrity()
+        {
+            return GetCurrentProcessIntegrityRid() < 0x2000;
         }
 
         public static void SetDarkTitleBar(IntPtr hWnd, bool dark)
