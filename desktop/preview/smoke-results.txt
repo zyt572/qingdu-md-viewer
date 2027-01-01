@@ -1,0 +1,23 @@
+Qingdu desktop smoke test
+Environment: Windows 10 22H2 x64, real desktop session, PowerShell 5.1
+Script: desktop/tests/desktop-smoke.ps1
+
+PASS  floating ball is visible at rest
+PASS  no main window is shown at rest
+PASS  no preview is shown at rest
+PASS  exactly one Qingdu process is running
+PASS  preview window has the expected 400 x 360 size
+PASS  floating ball is hidden while preview is open
+PASS  preview shows the rendered Markdown heading
+PASS  mouse wheel scrolled the preview content
+PASS  preview collapse records pointer leave
+PASS  same file does not immediately re-open the preview
+PASS  main window title follows the forwarded Markdown file
+PASS  second launch forwarded to the existing single instance
+PASS  main window is in the foreground after opening
+PASS  closing the main window hides it instead of exiting
+PASS  floating ball returns after closing the main window
+PASS  process remains alive in the background
+PASS  the app exits cleanly through its IPC command
+
+DESKTOP SMOKE PASSED (17 assertions)

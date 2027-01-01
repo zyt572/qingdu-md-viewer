@@ -1,0 +1,23 @@
+# Build output
+desktop/bin/
+desktop/obj/
+
+# Local runtime data
+QingduData/
+desktop/QingduData/
+*.log
+
+# Editor / OS noise
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Local debug artifacts
+desktop/tests/debug.log
+desktop/preview/debug-log.txt
+desktop/preview/ball.png
+desktop/preview/preview-window.png
+desktop/preview/preview-scrolled.png

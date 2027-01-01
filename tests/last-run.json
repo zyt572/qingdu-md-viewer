@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "htmlBytes": 122112,
+  "screenshots": [
+    "welcome.png",
+    "reader-light.png",
+    "reader-dark.png",
+    "mobile-reader.png"
+  ],
+  "artifacts": [
+    "reader-code.png",
+    "reader-table.png",
+    "mobile-toc.png",
+    "mobile-small.png",
+    "tablet-welcome.png",
+    "mobile-welcome.png"
+  ]
+}
